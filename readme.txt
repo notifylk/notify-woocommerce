@@ -2,8 +2,9 @@
 Contributors: notifylk
 Tags: woocommerce, sms, sri lanka, notify sms, notify.lk, woocommerce sms
 Requires at least: 6.0
-Tested up to: 6.9
-Stable tag: 1.1.2
+Tested up to: 7.2
+Requires PHP: 7.4
+Stable tag: 1.1.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,6 +60,12 @@ Yes, if you are registered Notify.lk user, you can integrate this plugin with No
 2. Admin settings page
 
 == Changelog ==
+
+= 1.1.3 =
+* Tested with WordPress 7.2 and WooCommerce 11.4.
+* Declare compatibility with WooCommerce High-Performance Order Storage (HPOS).
+* Replace deprecated order field access and fix PHP 8.4 deprecation notices.
+* Require PHP 7.4 or later, and WooCommerce to be installed.
 
 = 1.1.2 =
 * Get upto date with new WooCommerce versions.

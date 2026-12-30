@@ -68,7 +68,7 @@ class SmsApi
      *
      * @param \NotifyLk\ApiClient|null $apiClient The api client to use
      */
-    public function __construct(\NotifyLk\ApiClient $apiClient = null)
+    public function __construct(?\NotifyLk\ApiClient $apiClient = null)
     {
         if ($apiClient === null) {
             $apiClient = new ApiClient();
