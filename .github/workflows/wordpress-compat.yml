@@ -1,0 +1,70 @@
+name: Check new WordPress versions
+
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    outputs:
+      new: ${{ steps.version.outputs.new }}
+    steps:
+      # GitHub disables schedules in public repos after 60 days without activity.
+      - name: Keep the schedule enabled
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/wordpress-compat.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          persist-credentials: false
+      - id: version
+        run: |
+          latest="$(curl -sSf https://api.wordpress.org/core/version-check/1.7/ | jq -r '.offers[0].version' | cut -d. -f1,2)"
+          [[ "$latest" =~ ^[0-9]+\.[0-9]+$ ]]
+          tested="$(sed -nE 's/^Tested up to: *([^ ]+) *$/\1/p' readme.txt)"
+          echo "Latest: $latest, tested up to: $tested"
+          if [ "$latest" != "$tested" ] && [ "$(printf '%s\n' "$latest" "$tested" | sort -V | tail -1)" = "$latest" ]; then
+            echo "new=$latest" >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    needs: check
+    if: needs.check.outputs.new
+    uses: ./.github/workflows/test.yml
+
+  pull-request:
+    needs: [check, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.check.outputs.new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+      - run: |
+          branch="wordpress-$VERSION"
+          if git ls-remote --exit-code origin "refs/heads/$branch"; then
+            echo "::notice::Branch $branch already exists."
+            exit 0
+          fi
+          git switch -c "$branch"
+          sed -i -E "s/^Tested up to:.*/Tested up to: $VERSION/" readme.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am "chore: mark as tested up to WordPress $VERSION"
+          git push origin "$branch"
+          gh pr create --base master --head "$branch" \
+            --title "chore: mark as tested up to WordPress $VERSION" \
+            --body "The compatibility tests passed on WordPress $VERSION with the latest WooCommerce. Merging this updates the WordPress.org listing without a new release. Checks do not start by themselves on this PR; close and reopen it to run them."

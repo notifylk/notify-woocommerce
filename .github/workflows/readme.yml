@@ -1,0 +1,47 @@
+name: Update WordPress.org readme and assets
+
+on:
+  push:
+    branches: [master]
+    paths: ['readme.txt', '.wordpress-org/**']
+
+permissions:
+  contents: read
+
+concurrency: wordpress-org
+
+jobs:
+  # A readme that names an unreleased version goes out with that release instead.
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      released: ${{ steps.stable.outputs.released }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: stable
+        run: |
+          version="$(sed -nE 's/^Stable tag: *([^ ]+) *$/\1/p' readme.txt)"
+          status="$(curl -sS -o /dev/null -w '%{http_code}' "https://plugins.svn.wordpress.org/notifylk-sms-for-woocommerce/tags/$version/")"
+          case "$status" in
+            200) echo "released=true" >> "$GITHUB_OUTPUT" ;;
+            404) echo "::notice::$version is not released yet, skipping." ;;
+            *) echo "::error::WordPress.org returned HTTP $status."; exit 1 ;;
+          esac
+
+  update:
+    needs: check
+    if: needs.check.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    environment: wordpress-org
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Refuses to publish if plugin code on master differs from the released code.
+      - uses: 10up/action-wordpress-plugin-asset-update@2480306f6f693672726d08b5917ea114cb2825f7 # 2.2.0
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: notifylk-sms-for-woocommerce
