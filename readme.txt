@@ -65,6 +65,7 @@ Yes, if you are registered Notify.lk user, you can integrate this plugin with No
 * Tested with WordPress 7.2 and WooCommerce 11.4.
 * Declare compatibility with WooCommerce High-Performance Order Storage (HPOS).
 * Replace deprecated order field access and fix PHP 8.4 deprecation notices.
+* Stop showing the saved API key on the settings page.
 * Require PHP 7.4 or later, and WooCommerce to be installed.
 
 = 1.1.2 =

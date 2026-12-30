@@ -69,3 +69,6 @@ for HPOS in yes no; do
     php -d memory_limit=512M -d curl.cainfo="$work/cert.pem" "$wp_bin" --allow-root --path="$site" \
         eval-file "$repo/tests/compat/test-order-sms.php"
 done
+
+echo "== Settings page"
+wp eval-file "$repo/tests/compat/test-settings.php"
