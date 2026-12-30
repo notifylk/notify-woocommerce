@@ -55,16 +55,25 @@ jobs:
           ref: master
       - run: |
           branch="wordpress-$VERSION"
-          if git ls-remote --exit-code origin "refs/heads/$branch"; then
-            echo "::notice::Branch $branch already exists."
+          if [ -n "$(gh pr list --head "$branch" --state all --json number --jq '.[].number')" ]; then
+            echo "::notice::A pull request for $branch already exists."
             exit 0
           fi
-          git switch -c "$branch"
           sed -i -E "s/^Tested up to:.*/Tested up to: $VERSION/" readme.txt
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -am "chore: mark as tested up to WordPress $VERSION"
-          git push origin "$branch"
+
+          # Commit through the API so GitHub signs it: master requires signed commits.
+          repo="repos/$GITHUB_REPOSITORY"
+          if git ls-remote --exit-code origin "refs/heads/$branch"; then
+            gh api -X DELETE "$repo/git/refs/heads/$branch" # left by a failed run
+          fi
+          gh api "$repo/git/refs" -f ref="refs/heads/$branch" -f sha="$(git rev-parse HEAD)"
+          base64 -w0 readme.txt > "$RUNNER_TEMP/readme.b64"
+          gh api -X PUT "$repo/contents/readme.txt" \
+            -f branch="$branch" \
+            -f message="chore: mark as tested up to WordPress $VERSION" \
+            -f sha="$(git rev-parse HEAD:readme.txt)" \
+            -F content=@"$RUNNER_TEMP/readme.b64"
+
           gh pr create --base master --head "$branch" \
             --title "chore: mark as tested up to WordPress $VERSION" \
             --body "The compatibility tests passed on WordPress $VERSION with the latest WooCommerce. Merging this updates the WordPress.org listing without a new release. Checks do not start by themselves on this PR; close and reopen it to run them."
