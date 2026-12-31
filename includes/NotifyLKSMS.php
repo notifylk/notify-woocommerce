@@ -19,6 +19,7 @@ class NotifyLKSMS
         add_filter('woocommerce_settings_tabs_array', array($this, 'add_settings_tab') , 50);
         add_action('woocommerce_settings_tabs_settings_tab_notifylk', array($this, 'settings_tab'));
         add_action('woocommerce_update_options_settings_tab_notifylk', array($this, 'update_settings'));
+        add_filter('woocommerce_admin_settings_sanitize_option_' . $this->prefix . 'api_key', array($this, 'keepSavedApiKey'));
 
         /*
          * Send new order admin SMS
@@ -40,6 +41,25 @@ class NotifyLKSMS
     public function settings_tab()
     {
         woocommerce_admin_fields($this->getFields());
+    }
+
+    /*
+     * The API key field is always shown empty, so an empty value means "no change".
+     */
+    public function keepSavedApiKey($value)
+    {
+        $value = trim((string) $value);
+        return $value === '' ? get_option($this->prefix . 'api_key', '') : $value;
+    }
+
+    private function getApiKeyPlaceholder()
+    {
+        $key = (string) get_option($this->prefix . 'api_key', '');
+        if ($key === '')
+            return '';
+
+        $ending = strlen($key) > 8 ? ' (ends in ' . substr($key, -4) . ')' : '';
+        return 'Saved' . $ending . '. Enter a new key to replace it.';
     }
 
     private function getFields()
@@ -182,8 +202,12 @@ class NotifyLKSMS
             'title' => __('API Key', $this->prefix),
             'id' => $this->prefix . 'api_key',
             'desc_tip' => __('API key available in your NotifyLK account.', $this->prefix),
-            'type' => 'text',
+            'type' => 'password',
             'css' => 'min-width:300px;',
+            // Never send the saved key back to the browser.
+            'value' => '',
+            'placeholder' => $this->getApiKeyPlaceholder(),
+            'custom_attributes' => array('autocomplete' => 'new-password'),
         );
         $fields[] = array(
             'title' => __('Sender ID', $this->prefix),

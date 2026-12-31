@@ -68,10 +68,10 @@ class NotifyLKTrigger
             '{{order_id}}' => $order_details->get_order_number(),
             '{{order_amount}}' => $order_details->get_total(),
             '{{order_status}}' => ucfirst($order_details->get_status()),
-            '{{first_name}}' => ucfirst($order_details->billing_first_name),
-            '{{last_name}}' => ucfirst($order_details->billing_last_name),
-            '{{billing_city}}' => ucfirst($order_details->billing_city),
-            '{{customer_phone}}' => $order_details->billing_phone,
+            '{{first_name}}' => ucfirst($order_details->get_billing_first_name()),
+            '{{last_name}}' => ucfirst($order_details->get_billing_last_name()),
+            '{{billing_city}}' => ucfirst($order_details->get_billing_city()),
+            '{{customer_phone}}' => $order_details->get_billing_phone(),
         );
         return str_replace(array_keys($replacements_string), $replacements_string, $message);
     }
@@ -108,16 +108,16 @@ class NotifyLKTrigger
         $message = (empty($message) ? $this->contentDefault : $message);
         $message = self::shortCode($message, $order_details);
 
-        $fName = $order_details->billing_first_name;
-        $lName = $order_details->billing_last_name;
-        $bEmail = $order_details->billing_email;
-        $addr1 = $order_details->billing_address_1;
-        $addr2 = $order_details->billing_address_2;
-        $bCity = $order_details->billing_city;
-        $postC = $order_details->shipping_postcode;
+        $fName = $order_details->get_billing_first_name();
+        $lName = $order_details->get_billing_last_name();
+        $bEmail = $order_details->get_billing_email();
+        $addr1 = $order_details->get_billing_address_1();
+        $addr2 = $order_details->get_billing_address_2();
+        $bCity = $order_details->get_billing_city();
+        $postC = $order_details->get_shipping_postcode();
         $address = $addr1 . ', ' . $addr2 . ', ' . $bCity . ', ' . $postC;
 
-        $pn = ('admin-order' === $status ? $this->adminRecipients : $order_details->billing_phone);
+        $pn = ('admin-order' === $status ? $this->adminRecipients : $order_details->get_billing_phone());
 
         $to_numbers = explode(',', $pn);
         foreach ($to_numbers as $numb) {

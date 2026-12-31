@@ -79,7 +79,7 @@ class ApiClient
      *
      * @param Configuration $config config for this ApiClient
      */
-    public function __construct(\NotifyLk\Configuration $config = null)
+    public function __construct(?\NotifyLk\Configuration $config = null)
     {
         if ($config === null) {
             $config = Configuration::getDefaultConfiguration();
